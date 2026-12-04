@@ -1,4 +1,4 @@
-"""Independent control/public authorities using bounded aiohttp streaming."""
+"""Distinct LAN-owner, client and optional loopback authorities with bounded I/O."""
 import asyncio
 import hashlib
 import io
@@ -56,14 +56,19 @@ async def admit(sem):
     finally:sem.release()
 
 class Host:
-    def __init__(self,data_dir,web_dir=None,port=8080,control_port=8081,address_provider=network.addresses,allow_test_loopback=False,ssl_context=None,store=None):
+    def __init__(self,data_dir,web_dir=None,port=8080,control_port=8081,address_provider=network.addresses,allow_test_loopback=False,ssl_context=None,store=None,lan_admin=False):
         self.store=store or Store(data_dir);self.web_dir=pathlib.Path(web_dir or pathlib.Path(__file__).resolve().parents[1]/'web')
         self.port=port;self.control_port=control_port;self.address_provider=address_provider;self.allow_test_loopback=allow_test_loopback;self.ssl_context=ssl_context
-        self.pairing=Pairing();self.control=ControlAuth();self.public_runner=None;self.control_runner=None;self.public_site=None;self.selected=None;self.desired=None;self.requested=False
+        self.pairing=Pairing();self.control=ControlAuth();self.lan_control=ControlAuth();self.lan_admin=lan_admin;self.sharing=False
+        self.public_runner=None;self.control_runner=None;self.public_site=None;self.selected=None;self.desired=None;self.requested=False
         self.lifecycle=asyncio.Lock();self.active={};self.semaphores={k:asyncio.Semaphore(n) for k,n in dict(upload=8,download=8,feed=8,archive=2,metadata=4,thumbnail=2,pair=16).items()}
-    def valid(self,client):return self.control.authenticate(client.secret) is client if client.id==HOST else self.pairing.valid(client)
+    def valid(self,client):
+        return (self.control.authenticate(client.secret) is client or self.lan_admin and self.lan_control.authenticate(client.secret) is client) if client.id==HOST else self.pairing.valid(client)
     def url(self):return network.url(self.selected,self.port,'https' if self.ssl_context else 'http') if self.selected else None
     def invitation(self):return f'http://127.0.0.1:{self.control_port}/#bootstrap={self.control.invite()}'
+    def lan_invitation(self):
+        if not self.lan_admin or not self.public_runner:raise RuntimeError('LAN dashboard is unavailable')
+        return self.url()+'/manage/#bootstrap='+self.lan_control.invite()
     def admin_action(self,client,action):
         if client is None:return action()
         with client.lock:
@@ -72,52 +77,64 @@ class Host:
     async def start_control(self):
         self.control_runner=await runner_for(self.application(True));site=web.TCPSite(self.control_runner,'127.0.0.1',self.control_port)
         await site.start();self.control_port=site._server.sockets[0].getsockname()[1];return self
-    async def start_public(self,address,client=None):
+    async def start_public(self,address,client=None,sharing=True):
         candidates=await disk(self.address_provider)
         if address not in [x['address'] for x in candidates] or not (network.private(address) or self.allow_test_loopback and address=='127.0.0.1'):raise ValueError('Select an eligible LAN address')
         async with self.lifecycle:
             await disk(self.admin_action,client,lambda:None)
             if self.public_runner:
-                if self.selected==address:return
-                raise ValueError('Stop sharing before changing interfaces')
+                if self.selected==address:
+                    if self.lan_admin and sharing and not self.sharing:
+                        def enable():
+                            self.pairing.renew();self.sharing=True;self.requested=True;self.desired=address
+                        await disk(self.admin_action,client,enable);self.store.changed()
+                    return
+                raise ValueError('Restart the server with --bind to change the LAN dashboard address' if self.lan_admin else 'Stop sharing before changing interfaces')
             await disk(self.admin_action,client,self.pairing.renew)
             runner=await runner_for(self.application(False,address));site=web.TCPSite(runner,address,self.port,ssl_context=self.ssl_context)
             def publish():
                 self.public_runner=runner;self.public_site=site;self.port=site._server.sockets[0].getsockname()[1]
-                self.selected=address;self.desired=address;self.requested=True
+                self.selected=address;self.desired=address;self.requested=sharing;self.sharing=sharing
             try:
                 await site.start()
                 await disk(self.admin_action,client,publish)
             except BaseException:
                 await runner.cleanup();raise
             self.store.changed()
-    async def stop_public(self,manual=True,client=None):
+    async def stop_public(self,manual=True,client=None,close_listener=False):
         async with self.lifecycle:
-            runner=self.public_runner
+            runner=self.public_runner;close_listener=close_listener or not self.lan_admin
+            owners=[c.id for c in await disk(self.pairing.list)]
             def unpublish():
-                self.public_runner=None;self.public_site=None;self.selected=None;self.requested=not manual and bool(self.desired)
-                if manual:self.desired=None
+                self.sharing=False
+                if close_listener:self.public_runner=None;self.public_site=None;self.selected=None
+                if close_listener and self.lan_admin:self.lan_control.reset()
+                if manual:
+                    self.requested=False
+                    if close_listener:self.desired=None
                 self.pairing.clear()
             await disk(self.admin_action,client,unpublish)
             await disk(self.store.cancel_all)
-            if runner:
+            if runner and close_listener:
                 for protocol in runner.server.connections:
                     if protocol.transport:protocol.transport.abort()
                 await runner.cleanup()
+            elif runner:
+                for owner in owners:runner.server.close_owner(owner)
             self.store.changed()
     async def close(self):
-        await self.stop_public()
+        await self.stop_public(close_listener=True)
         if self.control_runner:await self.control_runner.cleanup();self.control_runner=None
         await disk(self.store.close)
     async def refresh_network(self):
         current=[x['address'] for x in await disk(self.address_provider)]
-        if self.selected and self.selected not in current:await self.stop_public(manual=False)
-        elif self.requested and not self.public_runner and self.desired in current:
+        if self.selected and self.selected not in current:await self.stop_public(manual=False,close_listener=True)
+        elif (self.requested or self.lan_admin) and not self.public_runner and self.desired in current:
             desired=self.desired
-            try:await self.start_public(desired)
-            except OSError:self.requested=True;self.desired=desired
+            try:await self.start_public(desired,sharing=self.requested)
+            except OSError:pass
     async def host_state(self):
-        return dict(running=bool(self.public_runner),requested=self.requested,addresses=await disk(self.address_provider),selectedAddress=self.desired,url=self.url(),pin=self.pairing.pin,expires=int(self.pairing.expires*1000),clients=[dict(id=c.id,name=c.name,address=c.address) for c in await disk(self.pairing.list)],storage=await disk(self.store.storage))
+        return dict(running=self.sharing,requested=self.requested,lanAdmin=self.lan_admin,canReference=not self.lan_admin,addresses=await disk(self.address_provider),selectedAddress=self.desired,url=self.url() if self.sharing else None,pin=self.pairing.pin,expires=int(self.pairing.expires*1000),clients=[dict(id=c.id,name=c.name,address=c.address) for c in await disk(self.pairing.list)],storage=await disk(self.store.storage))
     async def revoke(self,owner,exclude=None,client=None):
         await disk(self.admin_action,client,lambda:self.pairing.revoke(owner))
         if self.public_runner:self.public_runner.server.close_owner(owner,exclude)
@@ -153,8 +170,14 @@ class Host:
         if length is None or not 0<=length<=maximum:raise ValueError('Invalid body length')
         async with asyncio.timeout(seconds):return await request.content.readexactly(length)
     def authenticate(self,request,control):
-        c=self.control.authenticate(request.cookies.get('localshare_host')) if control else self.pairing.authenticate(request.cookies.get('localshare'))
+        authority='local' if control else 'client'
+        if control:c=self.control.authenticate(request.cookies.get('localshare_host'))
+        else:
+            c=self.lan_control.authenticate(request.cookies.get('localshare_admin')) if self.lan_admin else None
+            if c:authority='lan'
+            else:c=self.pairing.authenticate(request.cookies.get('localshare')) if self.sharing else None
         if not c:raise web.HTTPUnauthorized()
+        request['authority']=authority
         request.protocol.owner=c.id
         if request.method not in ('GET','HEAD') and not equal(request.headers.get('X-CSRF-Token',''),c.csrf):raise web.HTTPForbidden()
         return c
@@ -162,30 +185,35 @@ class Host:
         path=request.path;method=request.method
         assets={'/':'host.html' if control else 'index.html','/app.js':'app.js','/style.css':'style.css','/icon.svg':'icon.svg'}
         if control:assets.update({'/host.js':'host.js','/host.css':'host.css'})
+        elif self.lan_admin:assets.update({'/manage/':'host.html','/host.js':'host.js','/host.css':'host.css'})
+        if self.lan_admin and not control and method=='GET' and path=='/manage':return secure(web.HTTPFound('/manage/'))
         if method=='GET' and path in assets:
             data=await disk((self.web_dir/assets[path]).read_bytes)
             return secure(web.Response(body=data,content_type={'html':'text/html','js':'text/javascript','css':'text/css','svg':'image/svg+xml'}[assets[path].rsplit('.',1)[-1]]))
-        if path=='/api/bootstrap' and control and method=='POST':
+        if path=='/api/bootstrap' and (control or self.lan_admin) and method=='POST':
             if request.headers.get('X-LocalShare')!='1':raise web.HTTPForbidden()
-            data=json.loads(await self.body(request,8192,5));client=await disk(self.control.bootstrap,data.get('token'))
+            async with admit(self.semaphores['pair']):
+                data=json.loads(await self.body(request,8192,5));authority=self.control if control else self.lan_control
+                client=await disk(authority.bootstrap,data.get('token'))
             if not client:raise web.HTTPUnauthorized()
-            result=response({'csrf':client.csrf});result.set_cookie('localshare_host',client.secret,httponly=True,samesite='Strict',path='/');return result
+            result=response({'csrf':client.csrf});result.set_cookie('localshare_host' if control else 'localshare_admin',client.secret,httponly=True,samesite='Strict',path='/',secure=not control and bool(self.ssl_context));return result
         if path=='/api/pair' and not control and method=='POST':
             if request.headers.get('X-LocalShare')!='1':raise web.HTTPForbidden()
             async with admit(self.semaphores['pair']):data=json.loads(await self.body(request,4096,5))
             async with self.lifecycle:
-                if not self.public_runner:raise web.HTTPServiceUnavailable()
+                if not self.public_runner or not self.sharing:raise web.HTTPServiceUnavailable()
                 client=await disk(self.pairing.pair,data.get('code'),data.get('name','Browser'),request.remote or '')
             if not client:raise web.HTTPUnauthorized()
             self.store.changed();result=response({'csrf':client.csrf});result.set_cookie('localshare',client.secret,httponly=True,samesite='Strict',path='/',max_age=43200,secure=bool(self.ssl_context));return result
         client=self.authenticate(request,control)
+        privileged=client.id==HOST
         if path.startswith('/api/host/'):
-            if not control:raise web.HTTPNotFound()
+            if not privileged:raise web.HTTPNotFound()
             return await self.host_route(request,client)
         if path=='/api/state' and method=='GET':
             async with admit(self.semaphores['metadata']):
                 state=await disk(self.store.snapshot,client.id,int(request.query.get('page','0')))
-                state.update(csrf=client.csrf,clients=len(await disk(self.pairing.list)),role='host' if control else 'client',encrypted=bool(self.ssl_context) and not control)
+                state.update(csrf=client.csrf,clients=len(await disk(self.pairing.list)),role='host' if privileged else 'client',encrypted=bool(self.ssl_context) and not control)
                 return response(state)
         if path=='/api/events' and method=='GET':return await self.events(request,client)
         if path=='/api/text' and method=='POST':
@@ -201,7 +229,7 @@ class Host:
         if path.startswith('/api/thumbnail/') and method=='GET':return await self.thumbnail(request)
         if path=='/api/archive' and method=='GET':return await self.archive(request,client)
         if path=='/api/items' and method=='DELETE':
-            if not control:raise web.HTTPForbidden()
+            if not privileged:raise web.HTTPForbidden()
             await disk(self.store.clear,client,self.valid)
             for _,transport in list(self.active.values()):
                 if transport:transport.abort()
@@ -213,12 +241,13 @@ class Host:
         if path.startswith('/api/cancel/') and method=='POST':
             tid=path.rsplit('/',1)[-1];await disk(self.store.cancel,tid,client.id,client,self.valid)
             active=self.active.get(tid)
-            if active and (control or active[0]==client.id):active[1].abort()
+            if active and (privileged or active[0]==client.id):active[1].abort()
             return response({'ok':True})
         if path=='/api/logout' and method=='POST':
-            if control:await disk(self.control.invalidate,client)
+            if request['authority']=='lan':await disk(self.lan_control.invalidate,client)
+            elif control:await disk(self.control.invalidate,client)
             else:await self.revoke(client.id,exclude=request.transport,client=client)
-            result=response({'ok':True});result.del_cookie('localshare_host' if control else 'localshare',path='/');return result
+            result=response({'ok':True});result.del_cookie('localshare_admin' if request['authority']=='lan' else 'localshare_host' if control else 'localshare',path='/');return result
         raise web.HTTPNotFound()
     def item(self,item_id):
         if not valid_id(item_id):raise ValueError('Invalid ID')
@@ -234,9 +263,10 @@ class Host:
         if path=='/api/host/renew' and method=='POST':await disk(self.admin_action,client,self.pairing.renew);self.store.changed();return response(await self.host_state())
         if path.startswith('/api/host/clients/') and method=='DELETE':await self.revoke(path.rsplit('/',1)[-1],client=client);return response({'ok':True})
         if path=='/api/host/reference' and method=='POST':
+            if request.get('authority')=='lan':raise web.HTTPForbidden()
             data=json.loads(await self.body(request,8192));item=await disk(self.store.add_reference,data['path'],client,self.valid);return response(self.store.public(item,HOST))
         if path=='/api/host/qr' and method=='GET':
-            if not self.url():raise web.HTTPNotFound()
+            if not self.sharing or not self.url():raise web.HTTPNotFound()
             def qr():
                 import qrcode
                 image=qrcode.make(self.url()+'/#'+self.pairing.token);out=io.BytesIO();image.save(out,format='PNG');return out.getvalue()

@@ -3,7 +3,7 @@ from pathlib import Path
 import argparse, hashlib, json, os, re, shutil, zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
-VERSION='1.0.1'
+VERSION='1.0.2'
 SKIP={'.git','.venv','.deps','__pycache__','.pytest_cache','.idea','build','dist','node_modules'}
 TOP=['server.py','start.cmd','start.sh','requirements.txt','requirements.lock.txt','README.md','CHANGELOG.md','SECURITY.md','LICENSE','THIRD_PARTY_NOTICES.md']
 RUNTIME_DIRS=['localshare','web','licenses']
@@ -18,7 +18,8 @@ def selected(source=False):
     paths += [ROOT/'web'/name for name in ['index.html','app.js','style.css','icon.svg','host.html','host.js','host.css']]
     if source:
         paths += list((ROOT/'tests').rglob('test_*.py'))
-        paths += [ROOT/'tools'/name for name in ['README.md','browser-host.cjs','browser-smoke.cjs','host_fixture.py','package.json','package-lock.json']]
+        paths += [ROOT/'tests/test_lan_portal_browser.cjs']
+        paths += [ROOT/'tools'/name for name in ['README.md','browser-host.cjs','browser-smoke.cjs','host_fixture.py','lan_fixture.py','package.json','package-lock.json']]
     if not source:paths += list((ROOT/'wheelhouse/windows-cp312-amd64').glob('*.whl'))
     result=[]
     for path in sorted(set(paths)):

@@ -30,11 +30,11 @@ On a native graphical Linux system: `sh ./build.sh build`, `sh ./build.sh run`, 
 
 ## Python server
 
-Python 3.11+ and pip for that interpreter are required for initial preparation. From python-server/, double-click start.cmd on Windows, or run `sh ./start.sh` on Debian. Without a graphical session, run `sh ./start.sh --headless` and use `python scripts/open_remote.py user@host REMOTE_PROJECT` on a graphical computer with OpenSSH. See [Python instructions](../python-server/README.md) for SSH, tests, pip prerequisites and troubleshooting.
+Python 3.11+ and pip for initial .deps setup are required. From python-server/, run start.cmd on Windows or `sh ./start.sh` on Lubuntu/Debian. The server automatically selects an eligible private IP, starts sharing and prints one owner URL. Open the entire link on any browser computer; default operation needs no SSH/client Python/GUI. Treat that link as a temporary password, not a client invitation.
 
-Dependencies install into .deps with exact versions/hashes and environment validation; .venv is ignored. Windows CPython 3.12 x64 release wheels support offline setup. Other compatible platforms need initial PyPI access. Pip --target preserves Debian PEP 668 without system installs or --break-system-packages. A valid prepared installation works offline.
+--bind selects a specific eligible local IP; --port defaults to 8080. No automatic interface failover occurs. --headless is optional; --local-control explicitly selects the advanced legacy loopback/SSH workflow on control-port 8081. Raw server-path references remain loopback-only. See [Python instructions](../python-server/README.md) for all options and tests.
 
-Use `python server.py --help` (Debian: python3). Optional --cert/--key require validated certificates; --port/--control-port default to 8080/8081. Keep private keys outside the repository. `python scripts/package.py` produces a deterministic clean ZIP and source export; source clones first need the matching wheelhouse from the release ZIP. Native Debian/SSH/other ABI execution remains unverified.
+Dependencies use hash-pinned local .deps, never .venv/system installation or --break-system-packages. Windows CPython 3.12 x64 release wheels support offline setup; other compatible platforms need initial PyPI access. `python scripts/package.py` produces deterministic release/source exports; source clones need the release wheelhouse first. Current native Linux/LAN execution remains unverified here.
 
 ## Update / rollback
 

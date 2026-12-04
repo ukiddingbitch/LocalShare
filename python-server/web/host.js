@@ -1,7 +1,11 @@
-/* Local loopback host dashboard. Invitations and credentials are never persisted by this script. */
+/* Host dashboard. Invitations and credentials are never persisted by this script. */
 'use strict';
 document.documentElement.dataset.hostDashboard = 'true';
 const hostEl = id => document.getElementById(id);
+const lanHostPortal = /^\/manage\/?$/.test(location.pathname);
+const hostLockMessage = lanHostPortal
+  ? 'Open the full owner link printed when the server started. If it has expired or was used in another browser, restart the server to obtain a new link.'
+  : 'Press Enter in the server terminal to reopen this dashboard.';
 let hostCsrf = '', hostState = {}, hostBusy = false, hostLocked = false, qrIdentity = '';
 async function hostRequest(path, method = 'GET', body) {
   const headers = { 'X-LocalShare': '1' };
@@ -13,7 +17,7 @@ async function hostRequest(path, method = 'GET', body) {
   return data;
 }
 function hostError(error) { hostEl('host-error').textContent = error.message || 'Could not complete the action.'; hostEl('host-error').hidden = false; }
-function lockHost(message = 'Press Enter in the server terminal to reopen this dashboard.') {
+function lockHost(message = hostLockMessage) {
   if (typeof showPairing === 'function') showPairing();
   hostState = {}; qrIdentity = ''; hostEl('host-pin').textContent = ''; hostEl('host-url').value = ''; hostEl('host-qr').removeAttribute('src'); hostEl('host-client-list').replaceChildren();
   hostLocked = true; hostCsrf = ''; hostEl('host-panel').hidden = true; hostEl('workspace').hidden = true;
@@ -25,6 +29,7 @@ async function refreshHost() {
   hostBusy = true;
   try {
     const data = await hostRequest('/api/host/state'); if (hostLocked) return; hostState = data;
+    hostEl('host-reference-form').closest('.host-original').hidden = Boolean(data.lanAdmin) || data.canReference === false;
     const addresses = data.addresses || [], select = hostEl('host-address'), previous = select.value;
     if (JSON.stringify(addresses) !== select.dataset.addresses && document.activeElement !== select) {
       select.replaceChildren(...addresses.map(entry => { const option = document.createElement('option'); option.value = entry.address; option.textContent = `${entry.name || entry.interfaceName || 'Local network'} · ${entry.address}`; return option; }));
@@ -33,7 +38,7 @@ async function refreshHost() {
     }
     const active = Boolean(data.running || data.requested);
     hostEl('host-toggle').textContent = active ? 'Stop sharing' : 'Start sharing'; hostEl('host-toggle').disabled = !active && !addresses.length;
-    select.disabled = active; hostEl('host-status').textContent = data.running ? 'Sharing on local network' : data.requested ? 'Waiting for network' : addresses.length ? 'Server stopped' : 'Connect to Wi-Fi or Ethernet';
+    select.disabled = active || Boolean(data.lanAdmin); hostEl('host-status').textContent = data.running ? 'Sharing on local network' : data.requested ? 'Waiting for network' : addresses.length ? 'Server stopped' : 'Connect to Wi-Fi or Ethernet';
     hostEl('host-connection').hidden = !data.running; hostEl('host-url').value = data.url || '';
     hostEl('host-invitation').hidden = !data.running;
     const remaining = Math.max(0, Math.ceil(((data.expires || 0) - Date.now()) / 1000));

@@ -80,6 +80,11 @@ class ControlAuth:
             return self.client
     def invalidate(self,client):
         with client.lock:client.revoked=True
+    def reset(self):
+        with self.lock:
+            self.nonce=None;self.nonce_expires=0
+            if self.client:self.invalidate(self.client)
+            self.client=None
     def authenticate(self,secret):
         c=self.client
         return c if c and not c.revoked and c.expires>time.time() and equal(secret,c.secret) else None

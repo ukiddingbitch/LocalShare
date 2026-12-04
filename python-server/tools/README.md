@@ -5,3 +5,5 @@ Node/Playwright are development tools only; Python/runtime clients do not requir
 For a separately started test host use LOCALSHARE_URL and LOCALSHARE_PIN environment variables with node browser-smoke.cjs. Do not commit credentials. This checks Chromium, not physical iPhone/Safari/Firefox or real Wi-Fi speed.
 
 The fixture uses the project .deps bootstrap, not .venv. Run start.cmd or sh start.sh once before browser checks. Set LOCALSHARE_TEST_PYTHON to select a compatible interpreter when it is not the default python/python3. Keep this value local; no interpreter path is shipped.
+
+Direct LAN owner browser checks: node ../tests/test_lan_portal_browser.cjs from tools/, using the same prepared Python. The fixture uses ephemeral loopback listeners and private process IPC; it never publishes a real owner link in test output. This is not a physical LAN or native Linux test.

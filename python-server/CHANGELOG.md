@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.0.2 — 2026-12-04
+
+- Default startup automatically starts private-LAN sharing and prints one single-use owner URL. Open the full link from any browser computer; no SSH/client helper or manual Start sharing is needed.
+- Keep separate LAN-owner/client/loopback credentials and server-enforced ownership. Stop sharing leaves the owner portal reachable; network loss revokes credentials and recovery prints a new link on the same address.
+- Keep arbitrary server-path references loopback-only. LAN owner privileges apply to the shared room, not arbitrary server files.
+- Prefer physical IPv4 adapters over bridges; optional --bind selects another eligible local IP. Retain the former SSH workflow only under --local-control.
+- Preserve dependency preparation, quotas, existing UI and legacy local-control behavior.
+
 ## 1.0.1 — 2026-12-04
 
 - Replace virtual-environment startup with hash-verified project-local .deps, using the detected Python for preparation and serving.

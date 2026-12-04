@@ -130,10 +130,10 @@ def install_dependencies(root,target):
         offline=available==expected
     if offline:
         command+=['--no-index','--find-links',str(wheels)]
-        print('Preparing verified local dependencies from the included offline wheels...',flush=True)
+        print('Preparing verified local dependencies from the included offline wheels...',file=sys.stderr,flush=True)
     else:
         command+=['--index-url','https://pypi.org/simple']
-        print('Preparing verified local dependencies from PyPI. Internet is required for this setup...',flush=True)
+        print('Preparing verified local dependencies from PyPI. Internet is required for this setup...',file=sys.stderr,flush=True)
     try:result=subprocess.run(command,capture_output=True,text=True,encoding='utf-8',errors='replace',timeout=300)
     except subprocess.TimeoutExpired:raise LaunchError('Dependency setup timed out. Check internet access or restore compatible offline wheels, then retry.') from None
     if result.returncode:

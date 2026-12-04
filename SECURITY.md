@@ -8,7 +8,7 @@ LocalShare is a trusted-LAN sharing tool, not an internet file server.
 - Optional desktop/Python TLS uses an owner-provided certificate/key. Clients must validate that identity; no automatic trust import or warning bypass is provided. No permanent trust token is stored over default HTTP.
 - PIN/QR invitations expire after 5 minutes. PIN attempts are limited globally; a valid high-entropy one-use QR invitation remains an alternative. Sessions expire after 12 hours or revocation/Stop. Identity is random, not based on IP.
 - Clients can read the shared room, add content and delete/cancel only their own items. The host can clear/delete all and revoke clients. Server-side checks and final mutation gates protect those boundaries.
-- Python host administration has a separate loopback listener and launch capability. It assumes a trusted local OS/browser/application environment; local cookies are not port-isolated. Public endpoints never accept the host cookie or grant host privileges based on a claimed role/IP.
+- Python defaults to a private-LAN owner portal with a one-use startup capability and separate owner/client credentials. Optional --local-control retains independent loopback administration. Neither a client PIN nor a claimed role/IP grants owner rights. Cookies are not port-isolated; a trusted local OS/browser environment is assumed.
 
 ## Files and resources
 
@@ -24,4 +24,5 @@ Tests cover ownership, authorization, CSRF/Host/Origin, same-IP identities, revo
 
 Do not post credentials, private files or exploit-sensitive details in a public issue. If the repository provides GitHub private vulnerability reporting, use it; otherwise use a private contact explicitly supplied by the maintainer. Routine reproducible bugs can be reported with synthetic data.
 
-Python 1.0.1 uses owner-only Linux Unix IPC and standard SSH for headless administration, while retaining loopback-only control and one-use, five-minute invitations. No privileged URL is logged or stored by the helpers. Default client-facing LAN HTTP remains unencrypted. See python-server/SECURITY.md.
+
+Python 1.0.2 defaults to a LAN owner portal with a one-use foreground startup URL instead of SSH. Its owner link/session has room-management rights; HTTP interception can expose those rights. Raw server-path references are forbidden remotely. Legacy loopback/SSH control remains optional via --local-control. See python-server/SECURITY.md.
