@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>LocalShare</title><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/host.css"><script src="/host.js" defer></script></head>
+<body>
+<div class="layout">
+
+<main><header class="app-header">
+<a class="brand" href="/" aria-label="LocalShare home"><img src="/icon.svg" width="40" height="40" alt=""><span>LocalShare</span></a>
+<div class="session-controls">
+<div class="status" id="status" role="status" title="HTTP is not encrypted. Use a trusted network."><span class="network-dot"></span><span id="status-label">Not paired</span></div>
+<span class="client-count" id="client-count" role="status" hidden></span>
+<button class="secondary disconnect" id="disconnect" type="button" hidden>Disconnect</button>
+</div></header>
+
+
+<section id="host-login" class="panel host-message" role="status"><h2>Opening host dashboard…</h2><p id="host-login-message">Local access only.</p></section>
+<section id="host-panel" class="panel host-panel" hidden aria-label="Host controls">
+  <div class="host-settings">
+    <div class="host-heading"><h2>Host</h2><span id="host-status" role="status">Server stopped</span></div>
+    <div class="host-start-row"><label class="host-network" for="host-address">Network<select id="host-address"></select></label><button class="primary" id="host-toggle" disabled>Start sharing</button></div>
+    <div id="host-connection" hidden><label class="sr-only" for="host-url">Client connection address</label><div class="host-url-row"><input id="host-url" readonly><button class="secondary" id="host-copy-url">Copy address</button></div></div>
+    <p class="host-transport">HTTP is not encrypted. Use a trusted network.</p>
+    <p id="host-error" role="alert" hidden></p>
+    <details class="host-original"><summary>Share a local file without copying</summary><form id="host-reference-form"><label for="host-reference">Full file path</label><div class="host-reference-row"><input id="host-reference" placeholder="Paste a full file path" autocomplete="off" required><button class="secondary" type="submit">Share original</button></div><p>Keep the original available. Browser file selection creates a managed copy.</p></form></details>
+  </div>
+  <div id="host-invitation" class="host-invitation" hidden><img id="host-qr" width="144" height="144" alt="Scan to pair with this host"><div class="host-code"><span id="host-pin"></span><span id="host-expiry"></span><button class="secondary" id="host-renew">New code</button></div></div>
+  <div id="host-devices" class="host-devices" hidden><h3>Paired devices</h3><ul id="host-client-list"></ul></div>
+</section>
+
+<section id="pair-panel" class="panel pairing"><div class="pair-icon" aria-hidden="true">↔</div><div><h2>Connect</h2><p>Enter the pairing code from the host.</p><form id="pair-form"><label for="code">Pairing code</label><div class="pair-input"><input id="code" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit code" required maxlength="64"><button class="primary" type="submit">Connect <span aria-hidden="true">↗</span></button></div><label for="device-name">Device name</label><input id="device-name" autocomplete="off" value="My computer" maxlength="60"></form></div></section>
+<section id="workspace" hidden>
+<div class="compose-grid"><section class="panel text-panel"><div class="panel-title"><h2><span aria-hidden="true">≡</span> Text</h2></div><label class="sr-only" for="message">Text to share</label><textarea id="message" placeholder="Enter text or a link" maxlength="1048576"></textarea><div class="compose-footer"><span id="text-count" aria-live="polite"></span><button class="primary" id="send-text">Share text <span aria-hidden="true">↗</span></button></div></section>
+<section class="panel drop-panel" id="drop-zone"><div class="upload-icon" aria-hidden="true">↑</div><h2>Drop files</h2><label class="secondary file-label" for="file-input">Browse files <span aria-hidden="true">＋</span></label><input class="sr-only" type="file" id="file-input" multiple></section></div>
+<section id="transfers" aria-label="Active transfers" aria-live="polite"></section>
+<section class="history-section"><div class="history-heading"><div><h2>Shared history <span class="count" id="history-count">0</span></h2></div><span id="storage-info" class="client-count"></span><button class="text-button danger" id="clear-all" hidden>Clear history</button></div><div class="history-tools"><div class="filters" role="group" aria-label="Filter history"><button class="filter active" data-filter="all" aria-pressed="true">Everything</button><button class="filter" data-filter="text" aria-pressed="false">Text & links</button><button class="filter" data-filter="image" aria-pressed="false">Images</button><button class="filter" data-filter="file" aria-pressed="false">Files</button></div><button class="secondary compact" id="download-selected" disabled>Download selected</button></div><div id="history" class="history-grid"></div><button class="secondary" id="load-more" hidden>Load more</button><div class="empty-state" id="empty"><h3>No shared items</h3></div></section>
+</section></main></div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<dialog id="confirm-dialog"><h2 id="confirm-title">Clear shared history?</h2><p>Remove shared items and managed copies? Original referenced files are kept.</p><div class="dialog-actions"><button class="secondary" id="confirm-no">Cancel</button><button class="primary" id="confirm-yes">Clear history</button></div></dialog>
+<dialog id="copy-dialog"><h2>Copy text</h2><p>Automatic copy is unavailable. Select the text and press Ctrl+C or ⌘C.</p><textarea id="copy-fallback" readonly aria-label="Text to copy"></textarea><button class="primary" id="copy-close">Done</button></dialog>
+</body></html>

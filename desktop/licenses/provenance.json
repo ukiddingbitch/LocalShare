@@ -1,0 +1,30 @@
+{
+  "kotlin-2.2.10-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/JetBrains/kotlin/v2.2.10/license/LICENSE.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+  },
+  "kotlin-2.2.10-NOTICE.txt": {
+    "url": "https://raw.githubusercontent.com/JetBrains/kotlin/v2.2.10/license/NOTICE.txt",
+    "sha256": "0b09a83d3ef7795c7dec65e815866597c066c53898f2852a76599b8f5552941a"
+  },
+  "coroutines-1.10.2-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/Kotlin/kotlinx.coroutines/1.10.2/LICENSE.txt",
+    "sha256": "b1febe6399dffb10d19d35e7663ab16300c93cb0476a94115df1cc0097a8ffd8"
+  },
+  "annotations-23.0.0-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/JetBrains/java-annotations/23.0.0/LICENSE.txt",
+    "sha256": "8c1e966c7855fb54027bcaf6ebe7a43abe4785791e8cf9148c363761d493d097"
+  },
+  "json-20260814-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/stleary/JSON-java/20260814/LICENSE",
+    "sha256": "86cc84f1773e3318ba26fd61b3ae508a167df38b361695e105f6e499e7a2736f"
+  },
+  "zxing-3.5.3-LICENSE.txt": {
+    "url": "https://raw.githubusercontent.com/zxing/zxing/zxing-3.5.3/LICENSE",
+    "sha256": "3f62881f0566227a24b12e5a754cc79f39aaa94883038e95c94812e1f50af42f"
+  },
+  "nanohttpd-2.3.1-LICENSE.txt": {
+    "source": "nanohttpd-2.3.1.jar!/LICENSE.txt",
+    "sha256": "3825e0f8f684b3b89ecd56ea6b2faa2dda2b7a9c4127b2baf302d6d2b0cea765"
+  }
+}

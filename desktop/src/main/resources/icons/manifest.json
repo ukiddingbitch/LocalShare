@@ -1,0 +1,15 @@
+{
+  "source": "artwork/ic_localshare.xml",
+  "source_sha256": "5e49752e9e67afc94b1cc68eba5c5e4822ee9304344b696621d176d339dda992",
+  "files": {
+    "localshare-16.png": "9ecd4d93f932ce64ef5952da3f270a4804dbb0a7edf224f3860fd4db00887373",
+    "localshare-24.png": "78dd4c9c63ea24f5a115489d3def52c3111b687302c740e48ab133a7e1f9ae66",
+    "localshare-32.png": "3808b430a36dd8d6a22c1aaf7053746c736998250500400c510d0be96d98176e",
+    "localshare-48.png": "d4b9a7c376b045e3be6b9cb7ab6672e5a6144bfb15ba6e14ed293e3820319438",
+    "localshare-64.png": "8ed071da0569183fdab7bf31999c172880f79f0a947d149a60285f96468f94d3",
+    "localshare-128.png": "39f3c0f25d8b393f8533c368385b85dd9f55199dd7f606e75cc9aa20274e485e",
+    "localshare-256.png": "d5d4a32c318a6f4d8b8e527d1cb1a40ec5854c1ba9477f1f024c5ae70959286c",
+    "localshare-512.png": "064b254bfaf6b23fa41158e24d8bb38cdae5168b1b4adfcc0c7a335ffcd5ccd9",
+    "localshare.ico": "611051f905fc127713d1281099c2ae38ac1c67568f8affe304fc41cefd041cd6"
+  }
+}

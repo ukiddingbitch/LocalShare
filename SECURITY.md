@@ -1,0 +1,27 @@
+# Security
+
+LocalShare is a trusted-LAN sharing tool, not an internet file server.
+
+## Transport and access
+
+- Default HTTP does not encrypt content or credentials. A network observer/intermediary can read content, replay captured cookies or modify responses. Pairing is access control, not transport security.
+- Optional desktop/Python TLS uses an owner-provided certificate/key. Clients must validate that identity; no automatic trust import or warning bypass is provided. No permanent trust token is stored over default HTTP.
+- PIN/QR invitations expire after 5 minutes. PIN attempts are limited globally; a valid high-entropy one-use QR invitation remains an alternative. Sessions expire after 12 hours or revocation/Stop. Identity is random, not based on IP.
+- Clients can read the shared room, add content and delete/cancel only their own items. The host can clear/delete all and revoke clients. Server-side checks and final mutation gates protect those boundaries.
+- Python host administration has a separate loopback listener and launch capability. It assumes a trusted local OS/browser/application environment; local cookies are not port-isolated. Public endpoints never accept the host cookie or grant host privileges based on a claimed role/IP.
+
+## Files and resources
+
+Only explicitly shared content is exposed. Host-only original-path selection is not a public filesystem API. Names/IDs are validated; user text is rendered as text; origin/CSRF/Host restrictions and response headers are applied. Arbitrary received files, image decoders and external viewers remain attack surfaces. Keep OS/browser/runtime patches current.
+
+Original references are read-only and never deleted by history operations. Managed copies are private to the application/account, not application-encrypted or securely erased. Already downloaded data cannot be revoked. Stop/restart retains completed history but revokes sessions. Browser/export destinations are independent of host cleanup.
+
+Quotas, resource admission, request deadlines and bounded streaming reduce exhaustion risk; they do not guarantee availability against a hostile LAN or malicious paired client. Kotlin hosts retain NanoHTTPD 2.3.1 with guarded raw-body routes; its age/maintenance and parser risk remain material. Python guard.py intentionally adapts pinned aiohttp internals and must be reviewed/tested on upgrades.
+
+## Coverage and reporting
+
+Tests cover ownership, authorization, CSRF/Host/Origin, same-IP identities, revocation races, storage failures and protocol bounds. No zero-vulnerability, secure-network, malware-detection or universal platform claim is made. Native Linux, physical mobile browsers, large physical files and long-duration behavior need further validation.
+
+Do not post credentials, private files or exploit-sensitive details in a public issue. If the repository provides GitHub private vulnerability reporting, use it; otherwise use a private contact explicitly supplied by the maintainer. Routine reproducible bugs can be reported with synthetic data.
+
+Python 1.0.1 uses owner-only Linux Unix IPC and standard SSH for headless administration, while retaining loopback-only control and one-use, five-minute invitations. No privileged URL is logged or stored by the helpers. Default client-facing LAN HTTP remains unencrypted. See python-server/SECURITY.md.

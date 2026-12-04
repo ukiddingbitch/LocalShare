@@ -1,0 +1,1 @@
+{"private":true,"description":"Optional LocalShare browser integration checks; not shipped in the APK","scripts":{"test":"node browser-smoke.cjs"},"devDependencies":{"playwright":"1.65.2"}}
