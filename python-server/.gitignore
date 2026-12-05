@@ -6,6 +6,7 @@ build/
 dist/
 node_modules/
 .localshare/
+owner-browsers.json
 .env
 .env.*
 *.sqlite*

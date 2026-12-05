@@ -7,7 +7,7 @@ Share text, links and original files over a local network. Run an Android, deskt
 | Android | 1.1.0 preview | Install `LocalShare-1.1.0-preview.apk`, open LocalShare, tap **Start server**. Android 8+ required. |
 | Windows desktop | 1.1.1 | Extract `LocalShare-1.1.1-windows-x64.zip`; run `LocalShare/LocalShare.exe`. Keep `app` and `runtime` beside it. No installed Java required. |
 | Linux desktop | 1.1.1 | Extract `LocalShare-1.1.1-linux-x64.tar.gz`; run `./LocalShare/localshare` in a graphical desktop session. Native Linux execution is not yet verified. |
-| Python / browser dashboard | 1.0.2 | Extract `LocalSharePython-1.0.2.zip`; run `LocalSharePython/start.cmd` on Windows, or `sh start.sh` on Linux. Python 3.11+ required; Windows / Python 3.12 x64 tested. |
+| Python / browser dashboard | 1.0.3 | Extract `LocalSharePython-1.0.3.zip`; run `LocalSharePython/start.cmd` on Windows, or `sh start.sh` on Linux. Python 3.11+ required; Windows / Python 3.12 x64 tested. |
 
 Download packages from this repository's **Releases**. Source code is in `android/`, `desktop/` and `python-server/`.
 
@@ -17,7 +17,7 @@ Download packages from this repository's **Releases**. Source code is in `androi
 2. Start sharing on Android/native desktop; Python starts it automatically. Clients use the regular LAN URL/PIN/QR from the host dashboard, not the secret Python owner link.
 3. Use file selection, drag/drop, paste or text sharing. Stop the host when finished. Completed history stays on the host until deleted.
 
-For Python, `sh ./start.sh` on Lubuntu/Debian or start.cmd on Windows automatically starts private-LAN sharing and prints a complete one-use owner URL. Open the **entire link** on your browser computer; no SSH/client helper or manual Start sharing is needed. It grants room-management rights, expires after five minutes and one use, and must not be shared. Clients use the ordinary LAN URL/PIN/QR from the dashboard. Stop sharing leaves the owner portal reachable. See [Python instructions](python-server/README.md).
+For Python, `sh ./start.sh` on Lubuntu/Debian or start.cmd on Windows automatically starts private-LAN sharing and prints a complete one-use owner URL. Open the **entire link** on your browser computer; no SSH/client helper or manual Start sharing is needed. Open it once; the owner browser is remembered automatically across browser/server restarts. Then the ordinary server IP and port (or /manage/) opens the dashboard, without a password or remember option. The initial link grants room-management rights, expires after five minutes and one use, and must not be shared. Clients use the ordinary LAN URL/PIN/QR from the dashboard. Stop sharing leaves the owner portal reachable. See [Python instructions](python-server/README.md).
 
 ## Permissions and storage
 
@@ -30,7 +30,7 @@ For Python, `sh ./start.sh` on Lubuntu/Debian or start.cmd on Windows automatica
 
 **Default HTTP is unencrypted.** PIN/QR authentication does not stop network interception, cookie theft or response modification. Use a trusted private network; do not expose this service to the internet.
 
-Invitations expire after 5 minutes; sessions after 12 hours or revocation/Stop. New pairing creates a new owner identity. No permanent trusted-device credentials are issued over default HTTP. Python defaults to an authenticated private-LAN owner portal; optional --local-control retains separate loopback administration. Optional supplied desktop/Python TLS requires proper client certificate validation.
+Invitations expire after 5 minutes; paired client sessions after 12 hours or revocation/Stop. New client pairing creates a new identity. Python 1.0.3 remembers owner browsers with a one-year cookie renewed during use; the private workspace stores only its token hash, CSRF and timestamps. Restart/Stop still revokes client sessions. Deleted cookies, a different browser or changed server IP require a fresh startup link. Default HTTP exposes these long-lived credentials to interception; use a trusted private network. Python defaults to an authenticated private-LAN owner portal; optional --local-control retains separate loopback administration. Optional supplied desktop/Python TLS requires proper client certificate validation.
 
 The provided Android APK is an evaluation build signed with a development key, not a production signing identity. No private signing keys are included. Received files remain untrusted. No router forwarding, firewall rule or certificate trust is changed automatically. See [SECURITY.md](SECURITY.md).
 
@@ -38,6 +38,6 @@ The provided Android APK is an evaluation build signed with a development key, n
 
 See [build instructions](docs/BUILDING.md). Android requires an Android SDK/JDK; desktop requires a JDK; Python dependencies install into the project-local .deps directory without a virtual environment. First dependency setup may need internet. The Python release includes offline Windows CPython 3.12 x64 wheels; the source repository does not vendor them.
 
-Verified on Windows 11 x64: 26 shared-core tests, 9 desktop tests, 76 Python tests, Android 17 emulator and browser flows. Windows portable launcher/icon checks passed. Linux packages were assembled/inspected; native Linux, physical iPhone/Safari, physical multi-GB transfers and Wi-Fi throughput remain unverified. These checks are not a security certification or maximum-speed guarantee.
+Verified on Windows 11 x64: 26 shared-core tests, 9 desktop tests, 87 Python tests, Android 17 emulator and browser flows. Windows portable launcher/icon checks passed. Linux packages were assembled/inspected; native Linux, physical iPhone/Safari, physical multi-GB transfers and Wi-Fi throughput remain unverified. These checks are not a security certification or maximum-speed guarantee.
 
 MIT licensed; bundled dependencies and runtimes retain their own [notices](THIRD_PARTY_NOTICES.md).

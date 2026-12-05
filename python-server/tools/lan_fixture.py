@@ -34,6 +34,15 @@ async def main():
                     break
                 if line.strip() == 'metadata':
                     print(json.dumps({'public': host.url(), 'pin': host.pairing.pin}), flush=True)
+                if line.strip() == 'restart':
+                    port = host.port
+                    await host.close()
+                    host = Host(root / 'private', web_dir=ROOT / 'web', port=port, control_port=0,
+                                address_provider=lambda: [{'address': '127.0.0.1', 'name': 'Isolated LAN browser test'}],
+                                allow_test_loopback=True, lan_admin=True)
+                    await host.start_control()
+                    await host.start_public('127.0.0.1')
+                    print(json.dumps({'restarted': True}), flush=True)
         finally:
             await host.close()
 

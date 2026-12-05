@@ -30,7 +30,7 @@ On a native graphical Linux system: `sh ./build.sh build`, `sh ./build.sh run`, 
 
 ## Python server
 
-Python 3.11+ and pip for initial .deps setup are required. From python-server/, run start.cmd on Windows or `sh ./start.sh` on Lubuntu/Debian. The server automatically selects an eligible private IP, starts sharing and prints one owner URL. Open the entire link on any browser computer; default operation needs no SSH/client Python/GUI. Treat that link as a temporary password, not a client invitation.
+Python 3.11+ and pip for initial .deps setup are required. From python-server/, run start.cmd on Windows or `sh ./start.sh` on Lubuntu/Debian. The server automatically selects an eligible private IP, starts sharing and prints one owner URL. Open the entire link on any browser computer; default operation needs no SSH/client Python/GUI. Open that link once; the verified browser is remembered automatically. Later use only the server IP/port or /manage/, including after restarts. Treat the first link as a temporary password, not a client invitation.
 
 --bind selects a specific eligible local IP; --port defaults to 8080. No automatic interface failover occurs. --headless is optional; --local-control explicitly selects the advanced legacy loopback/SSH workflow on control-port 8081. Raw server-path references remain loopback-only. See [Python instructions](../python-server/README.md) for all options and tests.
 
@@ -38,4 +38,4 @@ Dependencies use hash-pinned local .deps, never .venv/system installation or --b
 
 ## Update / rollback
 
-Stop sharing and back up/export required content before replacing versions. Native desktop 1.1.1 changes the icon and keeps the existing data format. Python uses a separate SQLite workspace; it does not automatically import native-host history. Android downgrades may require uninstalling and removing app-private history; preserve exports and the correct signing key before attempting a downgrade. Never clear originals as part of an update.
+Stop sharing and back up/export required content before replacing versions. Native desktop 1.1.1 changes the icon and keeps the existing data format. Python uses a separate SQLite workspace; it does not automatically import native-host history. Preserve its private data directory (including owner-browsers.json) across upgrades to retain history and remembered owner browsers. Never upload that runtime file to the repository/release. Android downgrades may require uninstalling and removing app-private history; preserve exports and the correct signing key before attempting a downgrade. Never clear originals as part of an update.

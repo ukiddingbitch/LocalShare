@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3 — 2026-12-05
+
+- Remember an owner browser automatically after its first one-use startup link. Return using only the server IP and port or /manage/, including after browser/server restarts and network recovery; no password, checkbox or routine re-verification.
+- Redirect remembered owners from the root URL to the dashboard. Keep unverified visitors on the client pairing page and preserve separate owner/client/loopback authorization.
+- Persist only owner token hashes, CSRF values and expiry metadata in private atomic storage. Use a one-year HttpOnly cookie renewed during use; keep bootstrap links one-use/five-minute. Client sessions still revoke on Stop/restart.
+- Preserve existing ownership, quotas, raw-path restrictions, dependency preparation and legacy local-control behavior. Add durable-trust, renewal, revocation/failure and real Chromium close/reopen/server-restart regression coverage.
+
 ## 1.0.2 — 2026-12-04
 
 - Default startup automatically starts private-LAN sharing and prints one single-use owner URL. Open the full link from any browser computer; no SSH/client helper or manual Start sharing is needed.

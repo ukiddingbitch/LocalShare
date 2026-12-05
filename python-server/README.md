@@ -22,9 +22,11 @@ http://SERVER_IP:8080/manage/#bootstrap=ONE_USE_OWNER_KEY
 
 **Open the entire printed URL in the browser on your Windows PC. No SSH, client-side Python, helper script or local GUI is needed.** Sharing is already running; the host dashboard shows the regular client URL, PIN and QR code. Other devices use those client details. Keep the server terminal open; Ctrl+C stops it.
 
-The owner URL is a secret, valid for five minutes and one use. Do not share it with clients or post it in issues/logs. The browser removes its fragment after opening; the authenticated browser session lasts up to 12 hours and survives reloads. If the link expires, was used in another browser, or you lock/lose the owner session, restart the server to obtain a fresh link. No permanent trusted-device credentials are issued.
+The owner URL is a secret, valid for five minutes and one use. Open it **once**; this browser is remembered automatically, without a password or checkbox. Next time open just `http://SERVER_IP:8080` or `/manage/`, including after browser/server restarts. The root address redirects a remembered owner to the dashboard. Do not share the startup link with clients or post it in issues/logs.
 
-Stop sharing revokes clients and cancels transfers, but keeps the authenticated owner dashboard reachable so you can start sharing again. Network loss closes the LAN listener and revokes LAN owner/client credentials. Recovery uses only the same selected address and prints a fresh owner URL; it does not switch silently to another interface. Manually stopped sharing remains stopped after network recovery.
+Browser trust uses an HttpOnly, SameSite=Strict cookie, renewed during use, valid for up to one year without use. Its token hash and CSRF value are stored in the private workspace's owner-browsers.json; the bearer token is not stored on disk by the server. Keep that workspace across upgrades. Deleted cookies, private browsing, a different browser or changed server IP require a fresh startup link; knowing the IP alone never grants owner rights. Up to 32 remembered owner browsers may coexist. No extra sign-in/remember option is shown.
+
+Stop sharing revokes clients and cancels transfers, but keeps the owner dashboard reachable. Network loss closes the LAN listener and revokes client sessions while retaining owner browser trust. Recovery uses only the same selected address and prints a fresh owner URL for unverified browsers; remembered owners can use the regular address. Manually stopped sharing remains stopped after network recovery.
 
 ## Options and troubleshooting
 
@@ -44,7 +46,7 @@ The owner may delete/clear all shared items and disconnect clients. Clients can 
 
 **Default HTTP is unencrypted, including owner credentials. Use only a trusted private network.** Anyone intercepting the owner URL/session may gain room-management rights. SSH is no longer needed for default startup. Optional --cert/--key require a properly validated TLS certificate; no trust bypass/import is installed. See [SECURITY.md](SECURITY.md).
 
-History is in the user's LocalSharePython application-data directory, outside the distribution folder. Restart retains history but revokes sessions. Moving the source folder does not migrate history to another computer.
+History and browser trust are in the user's LocalSharePython application-data directory, outside the distribution folder. Restart retains both but revokes paired client sessions. Moving the source folder does not migrate them to another computer. To revoke all remembered owners, stop the server, remove owner-browsers.json from the private data directory, restart and verify your browser with the new startup link. POST /api/logout with the owner cookie and CSRF revokes just that browser; there is no automatic logout button in the LAN owner UI.
 
 ## Advanced legacy local control
 
@@ -60,4 +62,4 @@ python3 -I -S -c "import sys; sys.path.insert(0,'.'); from scripts.launch import
 
 On Windows use python instead of python3. Browser checks are described in tools/README.md. Windows loopback/browser testing does not prove a physical Linux/LAN deployment; other Python ABIs and physical 25 GiB transfers need real-system validation.
 
-`python3 scripts/package.py` creates deterministic dist/1.0.2/ source/release bundles and SHA256SUMS.txt. Source clones first need the matching wheelhouse/windows-cp312-amd64 from the release ZIP. Environments, data, caches and internal reports are excluded. Application code is MIT; preserve LICENSE, THIRD_PARTY_NOTICES.md and dependency notices. See [CHANGELOG.md](CHANGELOG.md).
+`python3 scripts/package.py` creates deterministic dist/1.0.3/ source/release bundles and SHA256SUMS.txt. Source clones first need the matching wheelhouse/windows-cp312-amd64 from the release ZIP. Environments, data, browser credentials, caches and internal reports are excluded. Application code is MIT; preserve LICENSE, THIRD_PARTY_NOTICES.md and dependency notices. See [CHANGELOG.md](CHANGELOG.md).

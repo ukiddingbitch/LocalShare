@@ -3,7 +3,7 @@ from pathlib import Path
 import argparse, hashlib, json, os, re, shutil, zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
-VERSION='1.0.2'
+VERSION='1.0.3'
 SKIP={'.git','.venv','.deps','__pycache__','.pytest_cache','.idea','build','dist','node_modules'}
 TOP=['server.py','start.cmd','start.sh','requirements.txt','requirements.lock.txt','README.md','CHANGELOG.md','SECURITY.md','LICENSE','THIRD_PARTY_NOTICES.md']
 RUNTIME_DIRS=['localshare','web','licenses']
@@ -28,7 +28,7 @@ def selected(source=False):
         if path.is_symlink() or not path.resolve().is_relative_to(ROOT.resolve()):raise ValueError('Distribution inputs must be project-local, without symbolic links/junction escapes: '+rel.as_posix())
         if path.is_file():result.append((path,rel.as_posix()))
     assert all(any(rel==name for _,rel in result) for name in TOP),'Required distribution file missing'
-    critical=['scripts/'+n for n in ['launch.py','headless.py','control_link.py','open_remote.py']]+['web/'+n for n in ['index.html','app.js','style.css','icon.svg','host.html','host.js','host.css']]+['localshare/'+n for n in ['__init__.py','http.py','guard.py','auth.py','store.py','network.py']]
+    critical=['scripts/'+n for n in ['launch.py','headless.py','control_link.py','open_remote.py']]+['web/'+n for n in ['index.html','app.js','style.css','icon.svg','host.html','host.js','host.css']]+['localshare/'+n for n in ['__init__.py','http.py','guard.py','auth.py','owner.py','store.py','network.py']]
     assert set(critical).issubset({rel for _,rel in result}),'Required launcher, server module or web asset missing'
     return result
 

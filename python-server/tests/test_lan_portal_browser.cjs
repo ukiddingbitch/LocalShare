@@ -6,6 +6,7 @@ const {spawn} = require('node:child_process');
 const readline = require('node:readline');
 const fs = require('node:fs/promises');
 const path = require('node:path');
+const os = require('node:os');
 const ROOT = path.resolve(__dirname, '..');
 const python = process.env.LOCALSHARE_TEST_PYTHON || (process.platform === 'win32' ? 'python' : 'python3');
 const fixture = spawn(python, ['-I', '-S', '-u', path.join(ROOT, 'tools', 'lan_fixture.py')], {stdio:['pipe','pipe','pipe'], windowsHide:true});
@@ -42,16 +43,17 @@ async function state(context, base) {const response=await context.request.get(ba
 async function visibleFile(page, name) {await page.getByRole('heading',{name,exact:true}).waitFor();return page.locator('article.item').filter({has:page.getByRole('heading',{name,exact:true})});}
 
 (async () => {
-  let browser, owner, client, stranger;
+  let browser, owner, client, stranger, ownerProfile;
   try {
     const config = await next();
     browser = await chromium.launch({headless:true});
-    owner = await browser.newContext();client = await browser.newContext();stranger = await browser.newContext();
-    const ownerPage = await owner.newPage(), clientPage = await client.newPage(), otherPage = await stranger.newPage();
+    ownerProfile=await fs.mkdtemp(path.join(os.tmpdir(),'localshare-owner-browser-'));
+    owner = await chromium.launchPersistentContext(ownerProfile,{headless:true});client = await browser.newContext();stranger = await browser.newContext();
+    let ownerPage = await owner.newPage(); const clientPage = await client.newPage(), otherPage = await stranger.newPage();
     const pageErrors=[];for(const page of [ownerPage,clientPage,otherPage])page.on('pageerror',error=>pageErrors.push(redacted(error)));
     await otherPage.goto(config.public+'/manage/');
     await otherPage.getByRole('heading',{name:'Host dashboard locked',exact:true}).waitFor();
-    assert.ok((await otherPage.locator('#host-login-message').textContent()).startsWith('Open the full owner link printed when the server started.'));
+    assert.ok((await otherPage.locator('#host-login-message').textContent()).startsWith('Open the full owner link printed when the server started'));
     await denied(await stranger.request.get(config.public+'/api/host/state'));
 
     await ownerPage.goto(config.owner);
@@ -65,6 +67,11 @@ async function visibleFile(page, name) {await page.getByRole('heading',{name,exa
     assert.ok((await owner.cookies()).some(cookie=>cookie.name==='localshare_admin'));
     await denied(await owner.request.get(config.control+'/api/state'));
     await ownerPage.reload();await ownerPage.locator('#host-panel').waitFor({state:'visible'});
+    assert.ok((await owner.cookies()).find(cookie=>cookie.name==='localshare_admin').expires>Date.now()/1000+300*86400,'Owner cookie must outlive browser sessions.');
+    await owner.close();owner=await chromium.launchPersistentContext(ownerProfile,{headless:true});ownerPage=await owner.newPage();
+    ownerPage.on('pageerror',error=>pageErrors.push(redacted(error)));
+    await ownerPage.goto(config.public);await ownerPage.locator('#host-panel').waitFor({state:'visible'});
+    assert.equal(new URL(ownerPage.url()).pathname,'/manage/');
 
     await ownerPage.locator('#message').fill('LAN owner shared text');await ownerPage.locator('#send-text').click();
     await ownerPage.getByText('LAN owner shared text',{exact:true}).waitFor();
@@ -113,14 +120,21 @@ async function visibleFile(page, name) {await page.getByRole('heading',{name,exa
     await otherPage.goto(config.owner);
     await otherPage.getByRole('heading',{name:'Host dashboard locked',exact:true}).waitFor();
     assert.equal(new URL(otherPage.url()).hash,'');await denied(await stranger.request.get(config.public+'/api/state'));
-    await ownerPage.locator('#disconnect').click();
-    await ownerPage.getByRole('heading',{name:'Host dashboard locked',exact:true}).waitFor();
-    assert.ok((await ownerPage.locator('#host-login-message').textContent()).includes('restart the server'));
+    fixture.stdin.write('restart\n');assert.equal((await next()).restarted,true);
+    await ownerPage.goto(config.public);await ownerPage.locator('#host-panel').waitFor({state:'visible'});
+    const restored=await state(owner,config.public);assert.equal(restored.role,'host');
+    await ownerPage.locator('#message').fill('Still owner after server restart');await ownerPage.locator('#send-text').click();
+    await ownerPage.getByText('Still owner after server restart',{exact:true}).waitFor();
+    assert.equal(await ownerPage.locator('#disconnect').isVisible(),false,'Automatic remembering has no lock option.');
+    await denied(await stranger.request.get(config.public+'/api/state'));
+    assert.equal((await owner.request.post(config.public+'/api/logout',{headers:{'X-CSRF-Token':restored.csrf}})).status(),200);
+    await ownerPage.reload();await ownerPage.getByRole('heading',{name:'Host dashboard locked',exact:true}).waitFor();
     assert.deepEqual(pageErrors,[]);
-    console.log('PASS: LAN owner one-use link, fragment removal, session reload, distinct admin cookie, host/client ownership, owner Clear/original preservation, paused owner portal/restart and client re-pairing, token replay/claimed-role denial.');
+    console.log('PASS: automatic persistent owner cookie, actual Chromium process close/reopen with private profile, real server restart and bare IP redirect, authenticated mutation after restart, stranger/client/replay denial, ownership/Clear/Stop/re-pairing, explicit API revocation.');
   } finally {
     for (const context of [owner,client,stranger]) if(context)await context.close();
     if(browser)await browser.close();
+    if(ownerProfile && path.dirname(ownerProfile)===path.resolve(os.tmpdir()) && path.basename(ownerProfile).startsWith('localshare-owner-browser-'))await fs.rm(ownerProfile,{recursive:true,force:true});
     if(!exited)fixture.stdin.write('stop\n');
     const code=await Promise.race([ended,new Promise(resolve=>setTimeout(()=>resolve('timeout'),10000))]);
     if(code==='timeout'){fixture.kill();throw Error('LAN browser fixture did not stop cleanly.');}

@@ -33,3 +33,4 @@ html[data-host-dashboard] #pair-panel{display:none!important}
 .host-device small{font-size:10px;color:var(--muted)}
 @media(max-width:1000px){.host-panel{grid-template-columns:1fr}.host-invitation{justify-content:flex-start}.host-code{flex-direction:row;align-items:center;flex-wrap:wrap}}
 @media(max-width:520px){.host-panel{padding:16px;gap:18px}.host-start-row,.host-url-row,.host-reference-row{flex-wrap:wrap}.host-network,#host-url,#host-reference{flex-basis:100%}.host-start-row button,.host-url-row button,.host-reference-row button{width:100%}.host-invitation{gap:14px}#host-qr{width:112px;height:112px}.host-code{flex-direction:column;align-items:start;gap:8px}#host-pin{font-size:22px}.host-heading{flex-wrap:wrap}.host-device{width:100%;justify-content:space-between}.host-device button{flex-shrink:0}}
+html[data-remembered-owner="true"] #disconnect { display: none; }

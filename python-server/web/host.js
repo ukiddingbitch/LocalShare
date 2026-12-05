@@ -4,7 +4,7 @@ document.documentElement.dataset.hostDashboard = 'true';
 const hostEl = id => document.getElementById(id);
 const lanHostPortal = /^\/manage\/?$/.test(location.pathname);
 const hostLockMessage = lanHostPortal
-  ? 'Open the full owner link printed when the server started. If it has expired or was used in another browser, restart the server to obtain a new link.'
+  ? 'Open the full owner link printed when the server started once. This browser will then be remembered automatically. If its cookies were deleted or you are using a different browser or server IP, use a fresh startup link.'
   : 'Press Enter in the server terminal to reopen this dashboard.';
 let hostCsrf = '', hostState = {}, hostBusy = false, hostLocked = false, qrIdentity = '';
 async function hostRequest(path, method = 'GET', body) {
@@ -76,7 +76,8 @@ async function openHost() {
     if(state.role!=='host')throw Error('Host authorization is required.');
     const app=document.createElement('script');app.src='/app.js';
     await new Promise((resolve,reject)=>{app.onload=resolve;app.onerror=()=>reject(Error('Could not load the shared interface.'));document.head.append(app);});
-    hostEl('disconnect').textContent='Lock dashboard';hostEl('disconnect').addEventListener('click',()=>setTimeout(()=>lockHost(),0));
+    if(lanHostPortal)document.documentElement.dataset.rememberedOwner='true';
+    else {hostEl('disconnect').textContent='Lock dashboard';hostEl('disconnect').addEventListener('click',()=>setTimeout(()=>lockHost(),0));}
     hostEl('host-login').hidden=true;hostEl('host-panel').hidden=false;
     await refreshHost();setInterval(refreshHost,2000);
   } catch { lockHost(); }

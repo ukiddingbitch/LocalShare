@@ -13,6 +13,7 @@ from contextlib import asynccontextmanager
 from aiohttp import web
 from PIL import Image
 from .auth import Pairing, ControlAuth, HOST, equal
+from .owner import RememberedOwners, LIFETIME
 from .guard import runner_for
 from .store import Store, BUFFER, MAX_FILE, MAX_TEXT, valid_id, safe_name
 from . import network
@@ -59,7 +60,10 @@ class Host:
     def __init__(self,data_dir,web_dir=None,port=8080,control_port=8081,address_provider=network.addresses,allow_test_loopback=False,ssl_context=None,store=None,lan_admin=False):
         self.store=store or Store(data_dir);self.web_dir=pathlib.Path(web_dir or pathlib.Path(__file__).resolve().parents[1]/'web')
         self.port=port;self.control_port=control_port;self.address_provider=address_provider;self.allow_test_loopback=allow_test_loopback;self.ssl_context=ssl_context
-        self.pairing=Pairing();self.control=ControlAuth();self.lan_control=ControlAuth();self.lan_admin=lan_admin;self.sharing=False
+        self.pairing=Pairing();self.control=ControlAuth();self.lan_admin=lan_admin;self.sharing=False
+        try:self.lan_control=RememberedOwners(self.store.directory/'owner-browsers.json') if lan_admin else ControlAuth()
+        except BaseException:
+            self.store.close();raise
         self.public_runner=None;self.control_runner=None;self.public_site=None;self.selected=None;self.desired=None;self.requested=False
         self.lifecycle=asyncio.Lock();self.active={};self.semaphores={k:asyncio.Semaphore(n) for k,n in dict(upload=8,download=8,feed=8,archive=2,metadata=4,thumbnail=2,pair=16).items()}
     def valid(self,client):
@@ -183,6 +187,8 @@ class Host:
         return c
     async def route(self,request,control):
         path=request.path;method=request.method
+        if method=='GET' and path=='/' and not control and self.lan_admin and self.lan_control.authenticate(request.cookies.get('localshare_admin')):
+            return secure(web.HTTPFound('/manage/'))
         assets={'/':'host.html' if control else 'index.html','/app.js':'app.js','/style.css':'style.css','/icon.svg':'icon.svg'}
         if control:assets.update({'/host.js':'host.js','/host.css':'host.css'})
         elif self.lan_admin:assets.update({'/manage/':'host.html','/host.js':'host.js','/host.css':'host.css'})
@@ -196,7 +202,7 @@ class Host:
                 data=json.loads(await self.body(request,8192,5));authority=self.control if control else self.lan_control
                 client=await disk(authority.bootstrap,data.get('token'))
             if not client:raise web.HTTPUnauthorized()
-            result=response({'csrf':client.csrf});result.set_cookie('localshare_host' if control else 'localshare_admin',client.secret,httponly=True,samesite='Strict',path='/',secure=not control and bool(self.ssl_context));return result
+            result=response({'csrf':client.csrf});result.set_cookie('localshare_host' if control else 'localshare_admin',client.secret,httponly=True,samesite='Strict',path='/',secure=not control and bool(self.ssl_context),max_age=None if control else LIFETIME);return result
         if path=='/api/pair' and not control and method=='POST':
             if request.headers.get('X-LocalShare')!='1':raise web.HTTPForbidden()
             async with admit(self.semaphores['pair']):data=json.loads(await self.body(request,4096,5))
@@ -212,9 +218,12 @@ class Host:
             return await self.host_route(request,client)
         if path=='/api/state' and method=='GET':
             async with admit(self.semaphores['metadata']):
+                renewed=await disk(self.lan_control.renew,client) if request['authority']=='lan' else False
                 state=await disk(self.store.snapshot,client.id,int(request.query.get('page','0')))
                 state.update(csrf=client.csrf,clients=len(await disk(self.pairing.list)),role='host' if privileged else 'client',encrypted=bool(self.ssl_context) and not control)
-                return response(state)
+                result=response(state)
+                if renewed:result.set_cookie('localshare_admin',client.secret,httponly=True,samesite='Strict',path='/',max_age=LIFETIME,secure=bool(self.ssl_context))
+                return result
         if path=='/api/events' and method=='GET':return await self.events(request,client)
         if path=='/api/text' and method=='POST':
             data=await self.body(request,MAX_TEXT);text=data.decode('utf-8')
@@ -256,7 +265,11 @@ class Host:
         return item
     async def host_route(self,request,client):
         path=request.path;method=request.method
-        if path=='/api/host/state' and method=='GET':return response(await self.host_state())
+        if path=='/api/host/state' and method=='GET':
+            renewed=await disk(self.lan_control.renew,client) if request.get('authority')=='lan' else False
+            result=response(await self.host_state())
+            if renewed:result.set_cookie('localshare_admin',client.secret,httponly=True,samesite='Strict',path='/',max_age=LIFETIME,secure=bool(self.ssl_context))
+            return result
         if path=='/api/host/start' and method=='POST':
             data=json.loads(await self.body(request,8192));await self.start_public(data['address'],client);return response(await self.host_state())
         if path=='/api/host/stop' and method=='POST':await self.stop_public(client=client);return response(await self.host_state())
